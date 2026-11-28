@@ -1,0 +1,51 @@
+name: Build ClipVault APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout build workflow
+        uses: actions/checkout@v4
+
+      - name: Checkout uploaded source revision
+        uses: actions/checkout@v4
+        with:
+          repository: kaduvert/AClipBoardManager
+          ref: d659970d81b50ac6978da02ad83d654cf1ce28bb
+          path: source
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install platform
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build LSPosed release APK
+        working-directory: source
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipVault-LSPosed-release
+          path: source/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
