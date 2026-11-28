@@ -38,6 +38,32 @@ jobs:
           if not changed:
               raise SystemExit("Could not replace applicationId com.clipvault.app")
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, re
+          root = Path("source/AClipBoardManager-main")
+          encoded = Path("clipxt-icon.jpg.b64").read_text().strip()
+          icon = base64.b64decode(encoded, validate=True)
+          # Use the exact supplied icon artwork as the app's launcher image.
+          target = root / "app/src/main/res/drawable-nodpi/clipxt_icon.jpg"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(icon)
+          manifests = list((root / "app/src").rglob("AndroidManifest.xml"))
+          updated_count = 0
+          for manifest in manifests:
+              text = manifest.read_text()
+              if "<application" not in text:
+                  continue
+              text, n1 = re.subn(r'android:icon="[^"]+"', 'android:icon="@drawable/clipxt_icon"', text)
+              text, n2 = re.subn(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/clipxt_icon"', text)
+              if n1 == 0:
+                  text = re.sub(r'<application\\b', '<application android:icon="@drawable/clipxt_icon"', text, count=1)
+              manifest.write_text(text)
+              updated_count += 1
+          if not manifests or updated_count == 0:
+              raise SystemExit("No Android manifest found to set the exact clipxt icon")
+          print(f"Installed exact icon asset ({len(icon)} bytes) and updated {updated_count} manifest(s)")
+          PY
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
