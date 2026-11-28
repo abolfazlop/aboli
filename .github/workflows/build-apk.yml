@@ -22,22 +22,21 @@ jobs:
           test -f source/AClipBoardManager-main/gradlew
           python3 - <<'PY'
           from pathlib import Path
-          import re
           root = Path("source/AClipBoardManager-main")
-          gradle_files = [root / "app/build.gradle", root / "app/build.gradle.kts"]
-          candidates = [p for p in gradle_files if p.exists()]
-          if not candidates:
-              raise SystemExit("app Gradle build file not found")
+          candidates = [root / "app/build.gradle", root / "app/build.gradle.kts"]
           changed = False
           for path in candidates:
-              text = path.read_text()
-              updated, count = re.subn(r'applicationId\\s*(?:=\\s*)?["\\']com\\.clipvault\\.app["\\']', 'applicationId = "com.clipxt.app"', text)
-              if count:
+              if not path.exists():
+                  continue
+              content = path.read_text()
+              updated = content.replace('applicationId = "com.clipvault.app"', 'applicationId = "com.clipxt.app"')
+              updated = updated.replace("applicationId \"com.clipvault.app\"", 'applicationId "com.clipxt.app"')
+              if updated != content:
                   path.write_text(updated)
                   changed = True
-                  print(f"Updated applicationId in {path}")
+                  print(f"Updated package name in {path}")
           if not changed:
-              raise SystemExit("Could not find applicationId com.clipvault.app; refusing to build with old package name")
+              raise SystemExit("Could not replace applicationId com.clipvault.app")
           PY
 
       - name: Set up JDK 21
