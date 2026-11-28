@@ -1,0 +1,250 @@
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipDao.kt clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipDao.kt
+--- clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipDao.kt
++++ clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipDao.kt
+@@ -46,6 +46,9 @@
+     @Query("DELETE FROM clip_entries")
+     suspend fun clearAll()
+ 
++    @Query("DELETE FROM clip_entries WHERE id NOT IN (:favoriteIds)")
++    suspend fun deleteNonFavorites(favoriteIds: List<Long>)
++
+     @Query("DELETE FROM clip_entries WHERE id IN (:ids)")
+     suspend fun deleteByIds(ids: List<Long>)
+ 
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipRepository.kt clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipRepository.kt
+--- clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipRepository.kt
++++ clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/data/ClipRepository.kt
+@@ -3,6 +3,7 @@
+ import android.content.Context
+ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.flatMapLatest
++import kotlinx.coroutines.flow.first
+ import java.util.concurrent.atomic.AtomicBoolean
+ 
+ class ClipRepository(context: Context) {
+@@ -71,9 +72,14 @@
+         if (cleaned.isNotEmpty()) dao.updateContent(id, cleaned)
+     }
+ 
++    /** Clear ordinary history while preserving every favorited entry and its favorite marker. */
+     suspend fun clearHistory() {
+-        dao.clearAll()
+-        settings.clearFavorites()
++        val favoriteIds = settings.favoriteIds.first()
++        if (favoriteIds.isEmpty()) {
++            dao.clearAll()
++        } else {
++            dao.deleteNonFavorites(favoriteIds.toList())
++        }
+     }
+ 
+     suspend fun deleteEntries(ids: Set<Long>) {
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/ui/SettingsScreen.kt clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/ui/SettingsScreen.kt
+--- clipxt-orig/AClipBoardManager-main/app/src/main/java/com/clipvault/app/ui/SettingsScreen.kt
++++ clipxt-work/AClipBoardManager-main/app/src/main/java/com/clipvault/app/ui/SettingsScreen.kt
+@@ -9,12 +9,16 @@
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.filled.ArrowBack
+ import androidx.compose.material.icons.filled.CheckCircle
+ import androidx.compose.material.icons.filled.DeleteForever
++import androidx.compose.material.icons.filled.Person
++import androidx.compose.material.icons.filled.OpenInNew
+ import androidx.compose.material.icons.filled.Warning
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Card
+@@ -39,6 +43,7 @@
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalUriHandler
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.Dp
+@@ -59,6 +64,7 @@
+     val state by viewModel.uiState.collectAsState()
+     val status by viewModel.captureStatus.collectAsState()
+     val context = LocalContext.current
++    val uriHandler = LocalUriHandler.current
+ 
+     val notificationPermissionLauncher = rememberLauncherForActivityResult(
+         ActivityResultContracts.RequestPermission()
+@@ -96,7 +102,9 @@
+         Column(
+             modifier = Modifier
+                 .padding(padding)
++                .verticalScroll(rememberScrollState())
+                 .padding(horizontal = 16.dp)
++                .padding(bottom = 24.dp)
+         ) {
+             SectionLabel(stringResource(R.string.settings_capture_section))
+             CaptureStatusCard(status)
+@@ -174,6 +182,50 @@
+                     }
+                 }
+             }
++
++            SectionLabel(stringResource(R.string.settings_about_section), topPadding = 28.dp)
++            Card(
++                onClick = { uriHandler.openUri("https://t.me/U_GamerXt") },
++                shape = RoundedCornerShape(16.dp),
++                colors = CardDefaults.cardColors(
++                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
++                ),
++                modifier = Modifier.fillMaxWidth()
++            ) {
++                Row(
++                    modifier = Modifier.padding(16.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(12.dp)
++                ) {
++                    Icon(
++                        Icons.Filled.Person,
++                        contentDescription = null,
++                        tint = MaterialTheme.colorScheme.primary
++                    )
++                    Column(modifier = Modifier.weight(1f)) {
++                        Text(
++                            stringResource(R.string.settings_creator_title),
++                            style = MaterialTheme.typography.bodyLarge,
++                            fontWeight = FontWeight.Medium
++                        )
++                        Text(
++                            stringResource(R.string.settings_creator_handle),
++                            style = MaterialTheme.typography.bodyMedium,
++                            color = MaterialTheme.colorScheme.primary
++                        )
++                        Text(
++                            stringResource(R.string.settings_creator_desc),
++                            style = MaterialTheme.typography.labelMedium,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant
++                        )
++                    }
++                    Icon(
++                        Icons.Filled.OpenInNew,
++                        contentDescription = null,
++                        tint = MaterialTheme.colorScheme.onSurfaceVariant
++                    )
++                }
++            }
+         }
+     }
+ 
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
++++ clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="108dp"
++    android:height="108dp"
++    android:viewportWidth="108"
++    android:viewportHeight="108">
++    <path android:fillColor="#FFFFFF" android:pathData="M39,20h30a7,7 0,0 1,7 7v5h5a8,8 0,0 1,8 8v43a8,8 0,0 1,-8 8H27a8,8 0,0 1,-8 -8V40a8,8 0,0 1,8 -8h5v-5a7,7 0,0 1,7 -7zM40,27v8h28v-8zM27,42v41h54V42H27z"/>
++    <path android:fillColor="#A855F7" android:pathData="M37,49l9,-8 13,15 14,-17 9,8 -16,20 16,18 -10,7 -14,-16 -14,16 -10,-7 16,-18z"/>
++    <path android:fillColor="#D8B4FE" android:pathData="M18,17h4v4h-4zM86,18h4v4h-4zM13,62h4v4h-4zM91,70h4v4h-4z"/>
++</vector>
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml clipxt-work/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
++++ clipxt-work/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@color/ic_launcher_background"/>
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+-    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@drawable/clipxt_launcher_foreground"/>
++    <monochrome android:drawable="@drawable/clipxt_launcher_foreground"/>
++</adaptive-icon>
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml clipxt-work/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
++++ clipxt-work/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@color/ic_launcher_background"/>
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+-    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+-</adaptive-icon>
+\ No newline at end of file
++    <foreground android:drawable="@drawable/clipxt_launcher_foreground"/>
++    <monochrome android:drawable="@drawable/clipxt_launcher_foreground"/>
++</adaptive-icon>
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/values/ic_launcher_background.xml clipxt-work/AClipBoardManager-main/app/src/main/res/values/ic_launcher_background.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/main/res/values/ic_launcher_background.xml
++++ clipxt-work/AClipBoardManager-main/app/src/main/res/values/ic_launcher_background.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="ic_launcher_background">#332F2F</color>
+-</resources>
+\ No newline at end of file
++    <color name="ic_launcher_background">#090516</color>
++</resources>
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/values/strings.xml clipxt-work/AClipBoardManager-main/app/src/main/res/values/strings.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/main/res/values/strings.xml
++++ clipxt-work/AClipBoardManager-main/app/src/main/res/values/strings.xml
+@@ -1,11 +1,11 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name">ClipVault</string>
++    <string name="app_name">clipxt</string>
+ 
+     <string name="search_placeholder">Search clipboard history</string>
+     <string name="empty_title">Nothing copied yet</string>
+     <string name="empty_subtitle_active">Copy something anywhere on your device and it will show up here.</string>
+-    <string name="empty_subtitle_inactive">ClipVault isn\'t capturing yet. Check the Settings screen for setup help.</string>
++    <string name="empty_subtitle_inactive">clipxt isn\'t capturing yet. Check the Settings screen for setup help.</string>
+     <string name="empty_search">No matches</string>
+ 
+     <string name="settings_title">Settings</string>
+@@ -23,11 +23,16 @@
+     <string name="settings_history_section">History</string>
+     <string name="settings_history_limit">Entries to keep</string>
+     <string name="settings_clear_history">Clear history</string>
+-    <string name="settings_clear_history_desc">Deletes all saved clipboard entries. This can\'t be undone.</string>
++    <string name="settings_clear_history_desc">Deletes regular clips. Your Favorites will be kept.</string>
+     <string name="settings_clear_confirm_title">Clear all history?</string>
+-    <string name="settings_clear_confirm_body">This permanently deletes every saved clipboard entry.</string>
++    <string name="settings_clear_confirm_body">Regular clipboard history will be deleted. Your Favorites will remain safe.</string>
+     <string name="cancel">Cancel</string>
+     <string name="clear">Clear</string>
+ 
++    <string name="settings_about_section">About</string>
++    <string name="settings_creator_title">Creator</string>
++    <string name="settings_creator_handle">@U_GamerXt</string>
++    <string name="settings_creator_desc">Tap to open Telegram profile</string>
++
+     <string name="copied_toast">Copied to clipboard</string>
+ </resources>
+diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/xposed/res/values/strings_capture.xml clipxt-work/AClipBoardManager-main/app/src/xposed/res/values/strings_capture.xml
+--- clipxt-orig/AClipBoardManager-main/app/src/xposed/res/values/strings_capture.xml
++++ clipxt-work/AClipBoardManager-main/app/src/xposed/res/values/strings_capture.xml
+@@ -1,16 +1,16 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="xposed_description">Captures system-wide clipboard changes (via system_server) into ClipVault\'s local history. No network access, nothing leaves the device.</string>
++    <string name="xposed_description">Captures system-wide clipboard changes (via system_server) into clipxt\'s local history. No network access, nothing leaves the device.</string>
+ 
+     <!-- State 1: module not loaded in LSPosed at all -->
+     <string name="settings_status_inactive">Module not detected</string>
+-    <string name="settings_status_hint">Enable the ClipVault module for Android System in LSPosed Manager, then reboot.</string>
++    <string name="settings_status_hint">Enable the clipxt module for Android System in LSPosed Manager, then reboot.</string>
+ 
+     <!-- State 2: module loaded into this process, but no clip has been delivered yet.
+          This can mean "working fine, nothing copied since install" OR "system_server
+          hook silently failed" - the hint prompts the user to verify. -->
+     <string name="settings_status_module_loaded">Module loaded – not yet confirmed</string>
+-    <string name="settings_status_module_loaded_hint">Copy something to verify the system_server hook is delivering to ClipVault. If nothing appears, check that Android System is in scope in LSPosed Manager.</string>
++    <string name="settings_status_module_loaded_hint">Copy something to verify the system_server hook is delivering to clipxt. If nothing appears, check that Android System is in scope in LSPosed Manager.</string>
+ 
+     <!-- State 3: at least one clip has made it all the way from system_server to the DB -->
+     <string name="settings_status_active">Active</string>
