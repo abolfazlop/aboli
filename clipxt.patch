@@ -139,7 +139,7 @@ diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/jav
 diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
 --- clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
 +++ clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<vector xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:width="108dp"
