@@ -139,26 +139,24 @@ diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/jav
 diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
 --- clipxt-orig/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
 +++ clipxt-work/AClipBoardManager-main/app/src/main/res/drawable/clipxt_launcher_foreground.xml
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,23 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<vector xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:width="108dp"
 +    android:height="108dp"
 +    android:viewportWidth="108"
 +    android:viewportHeight="108">
-+    <!-- Neon clipboard outline -->
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#664B16C8" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,32h-5c-5,0 -9,4 -9,9v39c0,5 4,9 9,9h50c5,0 9,-4 9,-9V41c0,-5 -4,-9 -9,-9h-5M40,24h28c4,0 7,3 7,7v8H33v-8c0,-4 3,-7 7,-7z"/>
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#C7A7FF" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,32h-5c-5,0 -9,4 -9,9v39c0,5 4,9 9,9h50c5,0 9,-4 9,-9V41c0,-5 -4,-9 -9,-9h-5M40,24h28c4,0 7,3 7,7v8H33v-8c0,-4 3,-7 7,-7z"/>
-+    <!-- Text lines -->
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#9B75F5" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M36,51h27M36,61h20"/>
-+    <!-- Pencil -->
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#7040E8" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M55,72L77,50"/>
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E1D2FF" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M55,72L77,50M72,45l10,10"/>
-+    <!-- Checked badge -->
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#B99AFF" android:strokeWidth="3" android:pathData="M76,69a11,11 0,1 0,0.1 0"/>
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E6D9FF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M71,80l4,4 7,-8"/>
-+    <!-- Small sparkle accents -->
-+    <path android:fillColor="@android:color/transparent" android:strokeColor="#B99AFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M22,19v8M18,23h8M83,18v6M80,21h6"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#704B16D8" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,32H29C24,32 20,36 20,41V78C20,84 24,88 30,88H62M74,32H79C84,32 88,36 88,41V53M40,24H68C72,24 76,28 76,32V37H32V32C32,28 36,24 40,24Z"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#D8C6FF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,32H29C24,32 20,36 20,41V78C20,84 24,88 30,88H62M74,32H79C84,32 88,36 88,41V53M40,24H68C72,24 76,28 76,32V37H32V32C32,28 36,24 40,24Z"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#7949E8" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M37,51H62M37,61H55"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#B99AFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M37,51H62M37,61H55"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#7040E8" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,78L80,51L87,58L61,85L51,88Z"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#E1D2FF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54,78L80,51L87,58L61,85L51,88Z"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#8C62F4" android:strokeWidth="7" android:pathData="M78,72A11,11 0,1 0,78.1 72"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#D8C6FF" android:strokeWidth="3" android:pathData="M78,72A11,11 0,1 0,78.1 72"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#D8C6FF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M73,72L77,76L84,68"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#A77BFF" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M23,22V30M19,26H27"/>
++    <path android:fillColor="@android:color/transparent" android:strokeColor="#A77BFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M87,17V23M84,20H90"/>
 +</vector>
 diff -ruN '--exclude=*.webp' clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml clipxt-work/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 --- clipxt-orig/AClipBoardManager-main/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
