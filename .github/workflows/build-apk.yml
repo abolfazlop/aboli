@@ -15,6 +15,9 @@ jobs:
       - name: Checkout uploaded source
         uses: actions/checkout@v4
 
+      - name: Install Pillow for icon processing
+        run: python3 -m pip install --user Pillow
+
       - name: Extract uploaded project
         run: |
           unzip -q AClipBoardManager-Favorites-Edit-Delete.zip -d source
@@ -78,9 +81,7 @@ jobs:
               raise SystemExit("Old provider authority remains in Kotlin source")
           provider.write_text(content)
           print("Transparent icon corners and unique ClipXT provider identifiers configured")
-
-      - name: Install Pillow for icon processing
-        run: python3 -m pip install --user Pillow
+          PY
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
