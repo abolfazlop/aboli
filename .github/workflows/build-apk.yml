@@ -67,8 +67,9 @@ jobs:
           m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)', ps, re.M)
           if not m:
               raise SystemExit("Provider package declaration missing")
-          pkg = m.group(1)
-          providers[0].write_text(ps.replace("com.clipvault.app.provider", "com.clipxt.app.provider"))
+          pkg = m.group(1).replace("com.clipvault.app.provider", "com.clipxt.app.provider")
+          ps = ps.replace("com.clipvault.app.provider", "com.clipxt.app.provider")
+          providers[0].write_text(ps)
           cs = captures[0].read_text()
           lines = cs.splitlines()
           old_imports = [line for line in lines if line.strip().startswith("import ") and "ClipboardProvider" in line]
