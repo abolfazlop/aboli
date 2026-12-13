@@ -14,143 +14,84 @@ jobs:
     steps:
       - name: Checkout uploaded source
         uses: actions/checkout@v4
-
-      - name: Install Pillow for icon processing
+      - name: Install Pillow
         run: python3 -m pip install --user Pillow
-
-      - name: Extract uploaded project
+      - name: Prepare source
         run: |
           unzip -q AClipBoardManager-Favorites-Edit-Delete.zip -d source
           (cd source/AClipBoardManager-main && patch -p2 < ../../clipxt.patch)
           test -f source/AClipBoardManager-main/gradlew
           python3 - <<'PY'
           from pathlib import Path
-          root = Path("source/AClipBoardManager-main")
-          candidates = [root / "app/build.gradle", root / "app/build.gradle.kts"]
-          changed = False
-          for path in candidates:
-              if not path.exists():
-                  continue
-              content = path.read_text()
-              updated = content.replace('applicationId = "com.clipvault.app"', 'applicationId = "com.clipxt.app"')
-              updated = updated.replace("applicationId \"com.clipvault.app\"", 'applicationId "com.clipxt.app"')
-              if updated != content:
-                  path.write_text(updated)
-                  changed = True
-                  print(f"Updated package name in {path}")
-          if not changed:
-              raise SystemExit("Could not replace applicationId com.clipvault.app")
-          PY
-          python3 - <<'PY'
-          from pathlib import Path
           import base64, re, io
           from PIL import Image, ImageDraw
           root = Path("source/AClipBoardManager-main")
+          candidates = [root / "app/build.gradle", root / "app/build.gradle.kts"]
+          changed = False
+          for p in candidates:
+              if p.exists():
+                  old = p.read_text()
+                  new = old.replace('applicationId = "com.clipvault.app"', 'applicationId = "com.clipxt.app"')
+                  new = new.replace('applicationId "com.clipvault.app"', 'applicationId "com.clipxt.app"')
+                  if new != old:
+                      p.write_text(new)
+                      changed = True
+          if not changed:
+              raise SystemExit("applicationId replacement failed")
           encoded = Path("clipxt-icon.jpg.b64").read_text().strip()
-          icon = base64.b64decode(encoded, validate=True)
-          # Preserve artwork and remove only the white pixels outside the rounded-square tile.
-          image = Image.open(io.BytesIO(icon)).convert("RGBA")
-          mask = Image.new("L", image.size, 0)
-          ImageDraw.Draw(mask).rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=round(image.width * 0.29), fill=255)
-          image.putalpha(mask)
+          im = Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))).convert("RGBA")
+          mask = Image.new("L", im.size, 0)
+          ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width-1, im.height-1), radius=round(im.width*0.29), fill=255)
+          im.putalpha(mask)
           target = root / "app/src/main/res/drawable-nodpi/clipxt_icon.png"
           target.parent.mkdir(parents=True, exist_ok=True)
-          image.save(target, format="PNG", optimize=True)
+          im.save(target, "PNG", optimize=True)
           manifests = list((root / "app/src").rglob("AndroidManifest.xml"))
-          updated_count = 0
-          for manifest in manifests:
-              content = manifest.read_text()
-              if "<application" not in content:
-                  continue
-              content = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/clipxt_icon"', content)
-              content = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/clipxt_icon"', content)
-              manifest.write_text(content)
-              updated_count += 1
-          if not manifests or updated_count == 0:
-              raise SystemExit("No Android manifest found to set the exact clipxt icon")
-          manifest = root / "app/src/xposed/AndroidManifest.xml"
-          content = manifest.read_text()
-          content = content.replace("com.clipvault.app.provider", "com.clipxt.app.provider")
-          content = content.replace("com.clipvault.app.permission.WRITE_CLIP", "com.clipxt.app.permission.WRITE_CLIP")
-          if "com.clipvault.app.provider" in content or "com.clipvault.app.permission.WRITE_CLIP" in content:
-              raise SystemExit("Old provider identifiers remain in Xposed manifest")
-          manifest.write_text(content)
-          provider = root / "app/src/xposed/java/com/clipvault/app/provider/ClipboardProvider.kt"
-          content = provider.read_text().replace("com.clipvault.app.provider", "com.clipxt.app.provider")
-          if "com.clipvault.app.provider" in content:
-              raise SystemExit("Old provider authority remains in Kotlin source")
-          provider.write_text(content)
-          print("Transparent icon corners and unique ClipXT provider identifiers configured")
-          # Keep ClipCapture's import aligned with the actual Kotlin package of ClipboardProvider.
-          provider_files = list((root / "app/src").rglob("ClipboardProvider.kt"))
-          capture_files = list((root / "app/src").rglob("ClipCapture.kt"))
-          if len(provider_files) != 1 or len(capture_files) != 1:
-              raise SystemExit(f"Expected one ClipboardProvider.kt and one ClipCapture.kt; found {len(provider_files)} and {len(capture_files)}")
-          provider_text = provider_files[0].read_text()
-          package_match = re.search(r'^\\s*package\\s+([A-Za-z0-9_.]+)', provider_text, re.M)
-          if not package_match:
-              raise SystemExit("ClipboardProvider.kt has no package declaration")
-          provider_package = package_match.group(1)
-          capture_text = capture_files[0].read_text()
-          capture_text, import_count = re.subn(
-              r'^\\s*import\\s+[A-Za-z0-9_.]+\\.ClipboardProvider\\s*
+          count = 0
+          for p in manifests:
+              s = p.read_text()
+              if "<application" in s:
+                  s = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/clipxt_icon"', s)
+                  s = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/clipxt_icon"', s)
+                  p.write_text(s)
+                  count += 1
+          if count == 0:
+              raise SystemExit("No application manifest found")
+          xp = root / "app/src/xposed/AndroidManifest.xml"
+          xp.write_text(xp.read_text().replace("com.clipvault.app.provider", "com.clipxt.app.provider").replace("com.clipvault.app.permission.WRITE_CLIP", "com.clipxt.app.permission.WRITE_CLIP"))
+          providers = list((root / "app/src").rglob("ClipboardProvider.kt"))
+          captures = list((root / "app/src").rglob("ClipCapture.kt"))
+          if len(providers) != 1 or len(captures) != 1:
+              raise SystemExit(f"Provider/Capture source count mismatch: {len(providers)}/{len(captures)}")
+          ps = providers[0].read_text()
+          m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)', ps, re.M)
+          if not m:
+              raise SystemExit("Provider package declaration missing")
+          pkg = m.group(1)
+          providers[0].write_text(ps.replace("com.clipvault.app.provider", "com.clipxt.app.provider"))
+          cs = captures[0].read_text()
+          cs, n = re.subn(r'(?m)^import\s+[A-Za-z0-9_.]+\.ClipboardProvider\s*$', f'import {pkg}.ClipboardProvider', cs, count=1)
+          if n != 1:
+              raise SystemExit("ClipboardProvider import missing in ClipCapture")
+          captures[0].write_text(cs)
+          print(f"Prepared ClipXT; ClipboardProvider package is {pkg}")
           PY
-
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
       - name: Install Android SDK packages
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Build clipxt LSPosed release APK
+      - name: Build ClipXT
         working-directory: source/AClipBoardManager-main
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleRelease
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: clipxt-LSPosed-release
-          path: source/AClipBoardManager-main/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 30
-,
-              f'import {provider_package}.ClipboardProvider',
-              capture_text, count=1, flags=re.M
-          )
-          if import_count != 1:
-              raise SystemExit("Could not locate ClipboardProvider import in ClipCapture.kt")
-          capture_files[0].write_text(capture_text)
-          print(f"Aligned ClipCapture import with {provider_package}.ClipboardProvider")
-          PY
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Install Android SDK packages
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Build clipxt LSPosed release APK
-        working-directory: source/AClipBoardManager-main
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
