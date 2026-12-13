@@ -88,14 +88,14 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit(f"Expected exactly one {hook_name}; found {len(matches)}")
               hp = matches[0]
-              hs = hp.read_text()
-              if "import java.lang.reflect.Method" not in hs:
-                  pm = re.search(r"(?m)^package [^\\n]+", hs)
-                  if not pm:
+              hook_lines = hp.read_text().splitlines()
+              if "import java.lang.reflect.Method" not in hook_lines:
+                  package_index = next((i for i, line in enumerate(hook_lines) if line.startswith("package ")), None)
+                  if package_index is None:
                       raise SystemExit(f"Package declaration missing in {hook_name}")
-                  pos = pm.end()
-                  hs = hs[:pos] + "\n\nimport java.lang.reflect.Method" + hs[pos:]
-                  hp.write_text(hs)
+                  hook_lines.insert(package_index + 1, "")
+                  hook_lines.insert(package_index + 2, "import java.lang.reflect.Method")
+                  hp.write_text("\n".join(hook_lines) + "\n")
           print("ClipCapture provider import rewritten; provider package: " + pkg)
           print("ClipCapture imports: " + repr([line for line in lines if line.strip().startswith("import ")][:12]))
           PY
