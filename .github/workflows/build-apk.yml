@@ -98,6 +98,15 @@ jobs:
                   hp.write_text("\n".join(hook_lines) + "\n")
           print("ClipCapture provider import rewritten; provider package: " + pkg)
           print("ClipCapture imports: " + repr([line for line in lines if line.strip().startswith("import ")][:12]))
+          print("PROVIDER_SOURCE=" + str(providers[0]))
+          print("PROVIDER_PACKAGE=" + pkg)
+          print("CAPTURE_SOURCE=" + str(captures[0]))
+          print("CAPTURE_HEADER=" + repr(captures[0].read_text().splitlines()[:8]))
+          gradle_file = root / "app/build.gradle.kts"
+          if gradle_file.exists():
+              gradle_lines = gradle_file.read_text().splitlines()
+              print("SOURCESET_CONFIG=" + repr([line.strip() for line in gradle_lines if "sourceSets" in line or "srcDirs" in line or "srcDir" in line or "xposed" in line.lower()][:80]))
+          print("PROVIDER_FILES=" + repr([str(p) for p in (root / "app/src").rglob("*ClipboardProvider*")]))
           PY
       - name: Set up JDK 21
         uses: actions/setup-java@v4
